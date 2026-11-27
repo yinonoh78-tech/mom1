@@ -570,7 +570,7 @@ function vocabList() {
   if (!items.length) return '<div class="hint">לא נמצאו מילים.</div>';
   return items.map(({ p, idx }) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div><div class="hint">${p.topic}</div><div class="en" style="font-size:20px">${p.en}</div><div class="he">${p.he}</div></div>
-      <div class="row"><button data-act="vspeak" data-i="${idx}">🔊</button><button class="${P.learned[p.en] ? '' : 'secondary'}" data-act="vlearn" data-en="${p.en}">${P.learned[p.en] ? '✓ למדתי' : 'למדתי?'}</button></div></div>`).join('');
+      <div class="row"><button data-act="vspeak" data-i="${idx}">🔊</button><button class="secondary" data-act="vtalk" data-i="${idx}">🎤 דברי</button><button class="${P.learned[p.en] ? '' : 'secondary'}" data-act="vlearn" data-en="${p.en}">${P.learned[p.en] ? '✓ למדתי' : 'למדתי?'}</button></div><div id="wf-${idx}"></div></div>`).join('');
 }
 function renderVocab() {
   return `<div class="row"><button class="secondary" data-act="home">⬅ לתפריט</button>
@@ -579,6 +579,29 @@ function renderVocab() {
     <div class="hint">למדת ${Object.values(P.learned).filter(Boolean).length} מתוך ${allPhrases().length} מילים</div>
     <input id="vq" type="search" placeholder="חיפוש באנגלית או בעברית" value="${view.q || ''}" style="width:100%;font-size:20px;padding:10px;border-radius:12px;border:2px solid #d1d5db">
     <div id="vlist">${vocabList()}</div>`;
+}
+
+async function tryWord(idx) {
+  const w = allPhrases()[idx], fb = document.getElementById('wf-' + idx);
+  if (!fb) return;
+  if (!SR) { fb.innerHTML = '<div class="hint">הדפדפן הזה לא תומך בזיהוי דיבור. נסי Chrome.</div>'; return; }
+  const target = w.en.replace(/^to /, ''); // "to go" → נבדק כ-"go"
+  fb.innerHTML = '<div class="hint">🎤 מקשיבה... אמרי את המילה</div>';
+  try {
+    const alts = await listen();
+    const b = score(target, alts);
+    fb.innerHTML = fbHTML(b);
+    if (b.sc >= 80 && !P.learned[w.en]) {
+      P.learned[w.en] = true; saveP();
+      const btn = document.querySelector(`[data-act="vlearn"][data-en="${w.en}"]`);
+      if (btn) { btn.textContent = '✓ למדתי'; btn.classList.remove('secondary'); }
+    }
+  } catch (err) {
+    const msg = err === 'not-allowed' ? 'צריך לאשר גישה למיקרופון.'
+      : err === 'no-speech' ? 'לא שמעתי כלום. נסי שוב ודברי קצת יותר חזק.'
+      : 'לא הצלחתי לזהות. נסי שוב.';
+    fb.innerHTML = `<div class="hint">${msg}</div>`;
+  }
 }
 
 function renderHome() {
@@ -727,6 +750,7 @@ document.getElementById('app').addEventListener('click', e => {
     case 'daily':   startDaily(); break;
     case 'vocab':   view = { name: 'vocab', q: '', onlyMissed: false }; render(); break;
     case 'vtoggle': view.onlyMissed = !view.onlyMissed; render(); break;
+    case 'vtalk':   tryWord(ii); break;
     case 'vspeak':  speak(allPhrases()[ii].en); break;
     case 'vlearn':  P.learned[el.dataset.en] = !P.learned[el.dataset.en]; saveP(); render(); break;
     case 'quiz':    startQuiz(ii); break;
