@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לדבר אנגלית</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--brand:#2563eb;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:20px;line-height:1.5}
+header{background:var(--brand);color:#fff;text-align:center;padding:14px}
+h1{margin:0;font-size:24px}
+h2{font-size:22px;margin:22px 4px 6px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+button{font:inherit;font-size:18px;border:0;border-radius:12px;padding:10px 16px;min-height:46px;background:var(--brand);color:#fff;cursor:pointer;margin:4px 4px 4px 0}
+button.secondary{background:#e5e7eb;color:var(--ink)}
+button.big{display:block;width:100%;font-size:22px}
+button:disabled{opacity:.6;cursor:default}
+.en{font-size:26px;font-weight:600;direction:ltr;text-align:left}
+.he{color:var(--muted);margin-bottom:6px}
+.hint{font-size:16px;color:var(--muted);margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stage{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.locked{opacity:.5}
+.badge{background:#dcfce7;color:var(--ok);border-radius:999px;padding:4px 12px;font-size:16px}
+.progress{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:8px 0}
+.progress div{height:100%;background:var(--ok);transition:width .4s}
+.score{font-size:40px;font-weight:700;text-align:center}
+.words span{display:inline-block;margin:3px;padding:2px 8px;border-radius:8px;direction:ltr}
+.ok{background:#dcfce7;color:var(--ok)}
+.bad{background:#fee2e2;color:var(--bad)}
+audio{width:100%;margin-top:8px}
+.hidden{display:none}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid #d1d5db;margin:6px 0;font-size:20px}
+.opt.right{border-color:var(--ok);background:#dcfce7}
+.opt.wrong{border-color:var(--bad);background:#fee2e2}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>🗣️ לדבר אנגלית</h1></header>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+// ===== תוכן: שלבים ושיעורים =====
+const STAGES = [
+  { title: 'שלב 1 — ברכות ובסיס', lessons: [
+    { title: 'ברכות', phrases: [
+      { en: 'Hello, how are you?', he: 'שלום, מה שלומך?' },
+      { en: 'I am fine, thank you.', he: 'אני בסדר, תודה.' },
+      { en: 'Good morning.', he: 'בוקר טוב.' },
+      { en: 'Nice to meet you.', he: 'נעים מאוד.' },
+      { en: 'How have you been?', he: 'מה נשמע, מה חדש?' },
+      { en: 'Have a good day.', he: 'יום טוב.' },
+      { en: 'Take care.', he: 'שמרי על עצמך.' } ] },
+    { title: 'כן, לא ובבקשה', phrases: [
+      { en: 'Yes, please.', he: 'כן, בבקשה.' },
+      { en: 'No, thank you.', he: 'לא, תודה.' },
+      { en: 'Thank you very much.', he: 'תודה רבה.' },
+      { en: 'Excuse me.', he: 'סליחה.' },
+      { en: 'Yes, of course.', he: 'כן, בטח.' },
+      { en: 'I am sorry.', he: 'אני מצטערת.' },
+      { en: 'Thank you for your help.', he: 'תודה על העזרה.' } ] }
+  ]},
+  { title: 'שלב 2 — בחיי היום-יום', lessons: [
+    { title: 'בקניות', phrases: [
+      { en: 'How much is this?', he: 'כמה זה עולה?' },
+      { en: 'Can I have a bag, please?', he: 'אפשר שקית, בבקשה?' },
+      { en: 'I would like this one.', he: 'הייתי רוצה את זה.' },
+      { en: 'Do you have a smaller size?', he: 'יש לכם מידה קטנה יותר?' },
+      { en: 'Do you accept credit cards?', he: 'אתם מקבלים כרטיס אשראי?' },
+      { en: 'It is too expensive for me.', he: 'זה יקר מדי בשבילי.' },
+      { en: 'Can I try it on?', he: 'אפשר למדוד את זה?' } ] },
+    { title: 'בבית קפה ובקשת עזרה', phrases: [
+      { en: 'A coffee, please.', he: 'קפה, בבקשה.' },
+      { en: 'Can you help me, please?', he: 'אפשר לעזור לי, בבקשה?' },
+      { en: 'I do not understand.', he: 'אני לא מבינה.' },
+      { en: 'Could you repeat that, please?', he: 'אפשר לחזור על זה, בבקשה?' },
+      { en: 'Could you speak more slowly?', he: 'אפשר לדבר לאט יותר?' },
+      { en: 'How do you spell that?', he: 'איך כותבים את זה?' },
+      { en: 'I understand now.', he: 'עכשיו אני מבינה.' } ] }
+  ]},
+  { title: 'שלב 3 — לדבר עם אנשים', lessons: [
+    { title: 'שיחת חולין', phrases: [
+      { en: 'It is a beautiful day today.', he: 'יום יפה היום.' },
+      { en: 'How was your weekend?', he: 'איך עבר עליך סוף השבוע?' },
+      { en: 'The weather is very hot.', he: 'מזג האוויר חם מאוד.' },
+      { en: 'I am happy to see you.', he: 'שמחה לראות אותך.' },
+      { en: 'Have a nice day!', he: 'יום נעים!' },
+      { en: 'What is the weather like today?', he: 'איך מזג האוויר היום?' },
+      { en: 'It might rain later.', he: 'אולי ירד גשם אחר כך.' },
+      { en: 'I love the spring.', he: 'אני אוהבת את האביב.' } ] },
+    { title: 'לשאול שאלות', phrases: [
+      { en: 'Where do you live?', he: 'איפה את גרה?' },
+      { en: 'What do you do for work?', he: 'במה את עובדת?' },
+      { en: 'Do you like music?', he: 'את אוהבת מוזיקה?' },
+      { en: 'What time is it?', he: 'מה השעה?' },
+      { en: 'Where is the bathroom?', he: 'איפה השירותים?' },
+      { en: 'Can you tell me the time?', he: 'אפשר לדעת מה השעה?' },
+      { en: 'Where can I buy stamps?', he: 'איפה אפשר לקנות בולים?' },
+      { en: 'Is the store open on Sunday?', he: 'החנות פתוחה ביום ראשון?' } ] }
+  ]},
+  { title: 'שלב 4 — לספר על עצמי', lessons: [
+    { title: 'על המשפחה', phrases: [
+      { en: 'I have two children.', he: 'יש לי שני ילדים.' },
+      { en: 'My son lives in Israel.', he: 'הבן שלי גר בישראל.' },
+      { en: 'I have three grandchildren.', he: 'יש לי שלושה נכדים.' },
+      { en: 'We are a big family.', he: 'אנחנו משפחה גדולה.' },
+      { en: 'My husband is at work.', he: 'הבעל שלי בעבודה.' },
+      { en: 'My daughter is a teacher.', he: 'הבת שלי מורה.' },
+      { en: 'My grandson is six years old.', he: 'הנכד שלי בן שש.' },
+      { en: 'We visit each other on holidays.', he: 'אנחנו מבקרים זה את זה בחגים.' } ] },
+    { title: 'לספר על עצמי', phrases: [
+      { en: 'I came here many years ago.', he: 'הגעתי לכאן לפני שנים רבות.' },
+      { en: 'I like to cook and to read.', he: 'אני אוהבת לבשל ולקרוא.' },
+      { en: 'I used to work in a school.', he: 'פעם עבדתי בבית ספר.' },
+      { en: 'I want to learn more English.', he: 'אני רוצה ללמוד עוד אנגלית.' },
+      { en: 'It is nice to talk with you.', he: 'נעים לדבר איתך.' },
+      { en: 'I enjoy learning new things.', he: 'אני נהנית ללמוד דברים חדשים.' },
+      { en: 'Tell me more about it.', he: 'ספרי לי עוד על זה.' },
+      { en: 'I hope to see you again.', he: 'אני מקווה לראות אותך שוב.' } ] }
+  ]},
+  { title: 'שלב 5 — שיחה בעולם האמיתי', lessons: [
+    { title: 'בטלפון', phrases: [
+      { en: 'Hello, this is Miriam speaking.', he: 'שלום, מדברת מרים.' },
+      { en: 'Can I speak to Dan, please?', he: 'אפשר לדבר עם דן, בבקשה?' },
+      { en: 'He is not here right now.', he: 'הוא לא פה כרגע.' },
+      { en: 'Can I leave a message?', he: 'אפשר להשאיר הודעה?' },
+      { en: 'Could you ask him to call me back?', he: 'אפשר שיחזור אליי?' },
+      { en: 'I will call you tomorrow.', he: 'אתקשר אלייך מחר.' },
+      { en: 'Sorry, the line is bad.', he: 'סליחה, הקו לא טוב.' },
+      { en: 'Talk to you later.', he: 'נדבר אחר כך.' } ] },
+    { title: 'במסעדה', phrases: [
+      { en: 'A table for two, please.', he: 'שולחן לשניים, בבקשה.' },
+      { en: 'What do you recommend?', he: 'מה אתם ממליצים?' },
+      { en: 'I would like the chicken.', he: 'הייתי רוצה את העוף.' },
+      { en: 'Is this seat taken?', he: 'המקום הזה תפוס?' },
+      { en: 'We need a few more minutes.', he: 'אנחנו צריכים עוד כמה דקות.' },
+      { en: 'It was delicious.', he: 'זה היה טעים מאוד.' },
+      { en: 'Could we have the check, please?', he: 'אפשר את החשבון, בבקשה?' },
+      { en: 'Keep the change.', he: 'שמרו את העודף.' } ] },
+    { title: 'אצל הרופא', phrases: [
+      { en: 'I have a headache.', he: 'כואב לי הראש.' },
+      { en: 'My back hurts.', he: 'כואב לי הגב.' },
+      { en: 'I feel very tired.', he: 'אני מרגישה עייפה מאוד.' },
+      { en: 'I am allergic to penicillin.', he: 'יש לי אלרגיה לפניצילין.' },
+      { en: 'How often should I take it?', he: 'כמה פעמים ביום לקחת את זה?' },
+      { en: 'Do I need an appointment?', he: 'צריך תור?' },
+      { en: 'When can I come back?', he: 'מתי אפשר לחזור?' },
+      { en: 'I need a prescription.', he: 'אני צריכה מרשם.' } ] },
+    { title: 'בעיר ובתחבורה', phrases: [
+      { en: 'Where is the bus stop?', he: 'איפה תחנת האוטובוס?' },
+      { en: 'Does this bus go to the center?', he: 'האוטובוס הזה נוסע למרכז?' },
+      { en: 'How long does it take?', he: 'כמה זמן זה לוקח?' },
+      { en: 'Turn left at the corner.', he: 'פני שמאלה בפינה.' },
+      { en: 'Go straight, then turn right.', he: 'ישר, ואז פני ימינה.' },
+      { en: 'I am lost. Can you help?', he: 'אני אבודה. אפשר לעזור?' },
+      { en: 'Is it far from here?', he: 'זה רחוק מכאן?' },
+      { en: 'The station is across the street.', he: 'התחנה מעבר לרחוב.' } ] }
+  ]},
+  { title: 'שלב 6 — דעות וסיפורים', lessons: [
+    { title: 'להביע דעה', phrases: [
+      { en: 'I think it is a good idea.', he: 'אני חושבת שזה רעיון טוב.' },
+      { en: 'I agree with you.', he: 'אני מסכימה איתך.' },
+      { en: 'I do not agree at all.', he: 'אני לא מסכימה בכלל.' },
+      { en: 'In my opinion, it is too expensive.', he: 'לדעתי זה יקר מדי.' },
+      { en: 'That is an interesting point.', he: 'זו נקודה מעניינת.' },
+      { en: 'I am not sure about that.', he: 'אני לא בטוחה לגבי זה.' },
+      { en: 'Maybe you are right.', he: 'אולי את צודקת.' },
+      { en: 'What do you think?', he: 'מה דעתך?' } ] },
+    { title: 'לספר סיפור', phrases: [
+      { en: 'Last year, we went to the sea.', he: 'בשנה שעברה נסענו לים.' },
+      { en: 'It was a long trip.', he: 'זה היה טיול ארוך.' },
+      { en: 'The food was amazing.', he: 'האוכל היה מדהים.' },
+      { en: 'We met old friends there.', he: 'פגשנו שם חברים ותיקים.' },
+      { en: 'It rained all day.', he: 'ירד גשם כל היום.' },
+      { en: 'Then we went home.', he: 'ואז חזרנו הביתה.' },
+      { en: 'At the end, we were very tired.', he: 'בסוף היינו עייפים מאוד.' },
+      { en: 'I will never forget it.', he: 'לעולם לא אשכח את זה.' } ] },
+    { title: 'שגרה והרגלים', phrases: [
+      { en: 'I usually wake up early.', he: 'בדרך כלל אני קמה מוקדם.' },
+      { en: 'I go for a walk every morning.', he: 'אני הולכת לטיול כל בוקר.' },
+      { en: 'I do not eat much at night.', he: 'אני לא אוכלת הרבה בלילה.' },
+      { en: 'On Saturdays I visit my friends.', he: 'בשבתות אני מבקרת חברות.' },
+      { en: 'I try to stay healthy.', he: 'אני מנסה להישאר בריאה.' },
+      { en: 'I have a lot of things to do.', he: 'יש לי הרבה דברים לעשות.' },
+      { en: 'Time goes so fast.', he: 'הזמן עובר כל כך מהר.' },
+      { en: 'I love my routine.', he: 'אני אוהבת את השגרה שלי.' } ] },
+    { title: 'לתכנן ולהציע', phrases: [
+      { en: 'Let us go out for dinner.', he: 'בואי נצא לארוחת ערב.' },
+      { en: 'Would you like to come with us?', he: 'בא לך להצטרף אלינו?' },
+      { en: 'How about next Sunday?', he: 'מה דעתך על יום ראשון הבא?' },
+      { en: 'That sounds great.', he: 'זה נשמע נהדר.' },
+      { en: 'I cannot come, sorry.', he: 'אני לא יכולה לבוא, סליחה.' },
+      { en: 'Let us meet at seven.', he: 'בואי נתראה בשבע.' },
+      { en: 'I will send you a message.', he: 'אשלח לך הודעה.' },
+      { en: 'See you soon!', he: 'נתראה בקרוב!' } ] }
+  ]},
+  { title: 'שלב 7 — קניות, בנק ושירות לקוחות', lessons: [
+    { title: 'בסופרמרקט', phrases: [
+      { en: 'Where can I find the milk?', he: 'איפה אפשר למצוא חלב?' },
+      { en: 'Do you have fresh vegetables?', he: 'יש לכם ירקות טריים?' },
+      { en: 'I need two kilos of apples.', he: 'אני צריכה שני קילו תפוחים.' },
+      { en: 'Is there a discount today?', he: 'יש היום מבצע?' },
+      { en: 'Can I pay with cash?', he: 'אפשר לשלם במזומן?' },
+      { en: 'Where is the checkout?', he: 'איפה הקופה?' },
+      { en: 'I left my wallet at home.', he: 'השארתי את הארנק בבית.' },
+      { en: 'Do you deliver?', he: 'אתם עושים משלוחים?' } ] },
+    { title: 'בבנק', phrases: [
+      { en: 'I would like to open an account.', he: 'הייתי רוצה לפתוח חשבון.' },
+      { en: 'I want to check my balance.', he: 'אני רוצה לבדוק את היתרה שלי.' },
+      { en: 'Can I withdraw money here?', he: 'אפשר למשוך כסף כאן?' },
+      { en: 'I lost my bank card.', he: 'איבדתי את כרטיס הבנק שלי.' },
+      { en: 'I need to change my password.', he: 'אני צריכה לשנות את הסיסמה.' },
+      { en: 'How much is the fee?', he: 'כמה עולה העמלה?' },
+      { en: 'Could you write it down for me?', he: 'אפשר לכתוב את זה לי, בבקשה?' },
+      { en: 'Thank you for your patience.', he: 'תודה על הסבלנות.' } ] },
+    { title: 'שירות לקוחות', phrases: [
+      { en: 'I have a problem with my order.', he: 'יש לי בעיה עם ההזמנה שלי.' },
+      { en: 'I would like to speak to a manager.', he: 'הייתי רוצה לדבר עם מנהל.' },
+      { en: 'The product arrived broken.', he: 'המוצר הגיע שבור.' },
+      { en: 'I would like a refund.', he: 'הייתי רוצה החזר כספי.' },
+      { en: 'Can you check it for me?', he: 'אפשר לבדוק את זה בשבילי?' },
+      { en: 'When will it be fixed?', he: 'מתי זה יתוקן?' },
+      { en: 'I am calling about my bill.', he: 'אני מתקשרת בקשר לחשבון שלי.' },
+      { en: 'Thanks, that solves my problem.', he: 'תודה, זה פתר לי את הבעיה.' } ] }
+  ]},
+  { title: 'שלב 8 — נסיעה לחו״ל', lessons: [
+    { title: 'בשדה התעופה', phrases: [
+      { en: 'Where is the check-in counter?', he: 'איפה דלפק ההרשמה?' },
+      { en: 'I have one suitcase to check.', he: 'יש לי מזוודה אחת להכניס למטען.' },
+      { en: 'Is this the gate for flight 205?', he: 'זה השער לטיסה 205?' },
+      { en: 'Can I see your passport, please?', he: 'אפשר לראות את הדרכון, בבקשה?' },
+      { en: 'My flight is delayed.', he: 'הטיסה שלי מתעכבת.' },
+      { en: 'Where is the baggage claim?', he: 'איפה מסירת המזוודות?' },
+      { en: 'I am here for vacation.', he: 'אני כאן לחופשה.' },
+      { en: 'I have nothing to declare.', he: 'אין לי מה להצהיר.' } ] },
+    { title: 'במלון', phrases: [
+      { en: 'I have a reservation under Cohen.', he: 'יש לי הזמנה על שם כהן.' },
+      { en: 'Do you have a room for two nights?', he: 'יש לכם חדר לשתי לילות?' },
+      { en: 'What time is breakfast?', he: 'באיזו שעה ארוחת הבוקר?' },
+      { en: 'Could I have a wake-up call at seven?', he: 'אפשר שיעירו אותי בשבע?' },
+      { en: 'The air conditioner does not work.', he: 'המזגן לא עובד.' },
+      { en: 'Can I get extra towels?', he: 'אפשר לקבל מגבות נוספות?' },
+      { en: 'What is the Wi-Fi password?', he: 'מה הסיסמה לוויי-פיי?' },
+      { en: 'Could you call a taxi for me?', he: 'אפשר להזמין לי מונית?' } ] },
+    { title: 'בחוץ ובתחבורה', phrases: [
+      { en: 'How do I get to the beach?', he: 'איך מגיעים לחוף?' },
+      { en: 'Is it walking distance?', he: 'אפשר ללכת ברגל?' },
+      { en: 'One ticket to downtown, please.', he: 'כרטיס אחד למרכז העיר, בבקשה.' },
+      { en: 'Stop here, please.', he: 'תעצרי כאן, בבקשה.' },
+      { en: 'How much is it to the airport?', he: 'כמה עולה לנסוע לשדה התעופה?' },
+      { en: 'Can you take me to this address?', he: 'אפשר לקחת אותי לכתובת הזו?' },
+      { en: 'Keep the change, thank you.', he: 'שמרי על העודף, תודה.' },
+      { en: 'Do you have a map?', he: 'יש לך מפה?' } ] },
+    { title: 'מצב חירום', phrases: [
+      { en: 'Help, please!', he: 'עזרה, בבקשה!' },
+      { en: 'I need a doctor.', he: 'אני צריכה רופא.' },
+      { en: 'Please call the police.', he: 'תקראו למשטרה, בבקשה.' },
+      { en: 'I lost my passport.', he: 'איבדתי את הדרכון.' },
+      { en: 'I feel sick.', he: 'אני מרגישה לא טוב.' },
+      { en: 'Where is the nearest pharmacy?', he: 'איפה בית המרקחת הקרוב?' },
+      { en: 'I am allergic to this.', he: 'יש לי אלרגיה לזה.' },
+      { en: 'Please call my family in Israel.', he: 'בבקשה תתקשרו למשפחה שלי בישראל.' } ] }
+  ]},
+  { title: 'שלב 9 — להכיר אנשים', lessons: [
+    { title: 'להכיר אנשים חדשים', phrases: [
+      { en: 'Hi, I am Ruth. What is your name?', he: 'היי, אני רות. איך קוראים לך?' },
+      { en: 'Where are you from?', he: 'מאיפה את?' },
+      { en: 'I am from Haifa.', he: 'אני מחיפה.' },
+      { en: 'What do you do for a living?', he: 'במה את עוסקת?' },
+      { en: 'It is a pleasure to meet you.', he: 'נעים מאוד להכיר.' },
+      { en: 'Do you live near here?', he: 'את גרה קרוב לכאן?' },
+      { en: 'We should exchange numbers.', he: 'כדאי שנחליף מספרים.' },
+      { en: 'Let us stay in touch.', he: 'בואי נשמור על קשר.' } ] },
+    { title: 'במסיבה', phrases: [
+      { en: 'Thank you for inviting me.', he: 'תודה על ההזמנה.' },
+      { en: 'What a lovely house!', he: 'איזה בית נחמד!' },
+      { en: 'Can I get you something to drink?', he: 'אפשר להביא לך משהו לשתות?' },
+      { en: 'I brought a cake.', he: 'הבאתי עוגה.' },
+      { en: 'Are you having a good time?', he: 'את נהנית?' },
+      { en: 'I have to leave early.', he: 'אני צריכה ללכת מוקדם.' },
+      { en: 'Thanks for a wonderful evening.', he: 'תודה על ערב נפלא.' },
+      { en: 'Please give my regards to your husband.', he: 'בבקשה תעבירי ברכה לבעלך.' } ] },
+    { title: 'שכנים וחברים', phrases: [
+      { en: 'Good morning, how did you sleep?', he: 'בוקר טוב, איך ישנת?' },
+      { en: 'Do you need anything from the store?', he: 'צריכה משהו מהחנות?' },
+      { en: 'Could you water my plants this week?', he: 'אפשר להשקות לי את הצמחים השבוע?' },
+      { en: 'The kids are very loud today.', he: 'הילדים רועשים היום.' },
+      { en: 'Let us have coffee this weekend.', he: 'בואי נשתה קפה בסוף השבוע.' },
+      { en: 'I am sorry I missed your call.', he: 'מצטערת שפספסתי את השיחה שלך.' },
+      { en: 'Happy birthday!', he: 'יום הולדת שמח!' },
+      { en: 'Congratulations on your new job!', he: 'מזל טוב על העבודה החדשה!' } ] }
+  ]},
+  { title: 'שלב 10 — בריאות ואורח חיים', lessons: [
+    { title: 'בקופת חולים', phrases: [
+      { en: 'I need to make an appointment.', he: 'אני צריכה לקבוע תור.' },
+      { en: 'Is the doctor available tomorrow?', he: 'הרופא פנוי מחר?' },
+      { en: 'I have been feeling dizzy.', he: 'אני מרגישה סחרחורות.' },
+      { en: 'My blood pressure is high.', he: 'לחץ הדם שלי גבוה.' },
+      { en: 'I take medication every morning.', he: 'אני לוקחת תרופות כל בוקר.' },
+      { en: 'Is this covered by my insurance?', he: 'זה מכוסה בביטוח?' },
+      { en: 'Can you send the results to my email?', he: 'אפשר לשלוח את התוצאות למייל שלי?' },
+      { en: 'I need a blood test.', he: 'אני צריכה בדיקת דם.' } ] },
+    { title: 'אורח חיים בריא', phrases: [
+      { en: 'I try to eat more vegetables.', he: 'אני מנסה לאכול יותר ירקות.' },
+      { en: 'I walk for thirty minutes every day.', he: 'אני הולכת חצי שעה כל יום.' },
+      { en: 'I do yoga twice a week.', he: 'אני עושה יוגה פעמיים בשבוע.' },
+      { en: 'I should drink more water.', he: 'כדאי לי לשתות יותר מים.' },
+      { en: 'I sleep better when I relax.', he: 'אני ישנה טוב יותר כשאני נרגעת.' },
+      { en: 'Sugar is bad for you.', he: 'סוכר רע לבריאות.' },
+      { en: 'Let us go swimming together.', he: 'בואי נלך לשחות ביחד.' },
+      { en: 'I feel much better now.', he: 'אני מרגישה הרבה יותר טוב עכשיו.' } ] }
+  ]},
+  { title: 'שלב 11 — בית, תיקונים ודואר', lessons: [
+    { title: 'אצל האינסטלטור', phrases: [
+      { en: 'The sink is blocked.', he: 'הכיור סתום.' },
+      { en: 'There is water on the floor.', he: 'יש מים על הרצפה.' },
+      { en: 'The light in the kitchen is broken.', he: 'האור במטבח מקולקל.' },
+      { en: 'Can you come tomorrow morning?', he: 'אפשר לבוא מחר בבוקר?' },
+      { en: 'How much will it cost?', he: 'כמה זה יעלה?' },
+      { en: 'Is the repair guaranteed?', he: 'יש אחריות על התיקון?' },
+      { en: 'Please show me the problem.', he: 'בבקשה תראה לי מה הבעיה.' },
+      { en: 'The heating does not work.', he: 'החימום לא עובד.' } ] },
+    { title: 'בבית החדש', phrases: [
+      { en: 'We just moved in last week.', he: 'עברנו לגור כאן בשבוע שעבר.' },
+      { en: 'The apartment is on the third floor.', he: 'הדירה בקומה שלישית.' },
+      { en: 'Is there an elevator?', he: 'יש מעלית?' },
+      { en: 'The kitchen is bigger than the living room.', he: 'המטבח גדול יותר מהסלון.' },
+      { en: 'We need to paint the bedroom.', he: 'צריך לצבוע את חדר השינה.' },
+      { en: 'The neighbors are very friendly.', he: 'השכנים מאוד חברותיים.' },
+      { en: 'Where is the closest supermarket?', he: 'איפה הסופר הקרוב?' },
+      { en: 'Do you know a good electrician?', he: 'את מכירה חשמלאי טוב?' } ] },
+    { title: 'בדואר', phrases: [
+      { en: 'I would like to send this package.', he: 'הייתי רוצה לשלוח את החבילה הזו.' },
+      { en: 'How long will it take to arrive?', he: 'כמה זמן זה ייקח להגיע?' },
+      { en: 'I need a stamp for Israel.', he: 'אני צריכה בול לישראל.' },
+      { en: 'Can I get a receipt?', he: 'אפשר לקבל קבלה?' },
+      { en: 'I want to track my package.', he: 'אני רוצה לעקוב אחרי החבילה.' },
+      { en: 'Where do I sign here?', he: 'איפה חותמים כאן?' },
+      { en: 'Is it insured?', he: 'זה מבוטח?' },
+      { en: 'The package is fragile.', he: 'החבילה שבירה.' } ] }
+  ]},
+  { title: 'שלב 12 — טכנולוגיה וחדשות', lessons: [
+    { title: 'בטלפון החכם', phrases: [
+      { en: 'My phone battery is low.', he: 'הסוללה בטלפון שלי נמוכה.' },
+      { en: 'I cannot connect to the internet.', he: 'אני לא מצליחה להתחבר לאינטרנט.' },
+      { en: 'Can you show me how to take a photo?', he: 'אפשר להראות לי איך מצלמים תמונה?' },
+      { en: 'I need to update the app.', he: 'צריך לעדכן את האפליקציה.' },
+      { en: 'The screen is frozen.', he: 'המסך קפוא.' },
+      { en: 'I sent the message by mistake.', he: 'שלחתי את ההודעה בטעות.' },
+      { en: 'Please turn the volume up.', he: 'תגביר את הקול, בבקשה.' },
+      { en: 'Can you send me the link?', he: 'אפשר לשלוח לי את הקישור?' } ] },
+    { title: 'ברשת', phrases: [
+      { en: 'I found a great recipe online.', he: 'מצאתי מתכון נהדר ברשת.' },
+      { en: 'Did you see that video?', he: 'ראית את הסרטון הזה?' },
+      { en: 'I like to read the news every morning.', he: 'אני אוהבת לקרוא חדשות כל בוקר.' },
+      { en: 'Let me send you the photos.', he: 'תני לי לשלוח לך את התמונות.' },
+      { en: 'I am on social media, but not much.', he: 'אני ברשתות החברתיות, אבל לא הרבה.' },
+      { en: 'Please do not share this with anyone.', he: 'בבקשה אל תשתפי את זה עם אף אחד.' },
+      { en: 'This website is very slow.', he: 'האתר הזה איטי מאוד.' },
+      { en: 'I want to learn how to use email.', he: 'אני רוצה ללמוד איך להשתמש במייל.' } ] },
+    { title: 'חדשות ועניינים', phrases: [
+      { en: 'Did you hear the news today?', he: 'שמעת את החדשות היום?' },
+      { en: 'The weather forecast says rain.', he: 'תחזית מזג האוויר מדברת על גשם.' },
+      { en: 'The economy is changing fast.', he: 'הכלכלה משתנה מהר.' },
+      { en: 'I read about it in the newspaper.', he: 'קראתי על זה בעיתון.' },
+      { en: 'It is a serious problem.', he: 'זו בעיה רצינית.' },
+      { en: 'What do you think will happen?', he: 'מה לדעתך יקרה?' },
+      { en: 'I hope things get better.', he: 'אני מקווה שהמצב ישתפר.' },
+      { en: 'Let us talk about something else.', he: 'בואי נדבר על משהו אחר.' } ] }
+  ]}
+];
+
+// ===== אוצר מילים: מילים בודדות לפי נושא =====
+const WORDS = [
+  { topic: 'משפחה ואנשים', items: [
+    {en:'mother',he:'אמא'},{en:'father',he:'אבא'},{en:'daughter',he:'בת'},{en:'son',he:'בן'},{en:'husband',he:'בעל'},{en:'wife',he:'אישה'},{en:'grandchild',he:'נכד'},{en:'friend',he:'חבר'},{en:'neighbor',he:'שכן'},{en:'baby',he:'תינוק'},{en:'brother',he:'אח'},{en:'sister',he:'אחות'},{en:'family',he:'משפחה'},{en:'parents',he:'הורים'} ] },
+  { topic: 'בית', items: [
+    {en:'kitchen',he:'מטבח'},{en:'bedroom',he:'חדר שינה'},{en:'bathroom',he:'שירותים'},{en:'door',he:'דלת'},{en:'window',he:'חלון'},{en:'table',he:'שולחן'},{en:'chair',he:'כיסא'},{en:'bed',he:'מיטה'},{en:'sofa',he:'ספה'},{en:'key',he:'מפתח'},{en:'floor',he:'רצפה'},{en:'garden',he:'גינה'},{en:'light',he:'אור'},{en:'lamp',he:'מנורה'} ] },
+  { topic: 'אוכל ושתייה', items: [
+    {en:'bread',he:'לחם'},{en:'cheese',he:'גבינה'},{en:'egg',he:'ביצה'},{en:'chicken',he:'עוף'},{en:'fish',he:'דג'},{en:'rice',he:'אורז'},{en:'soup',he:'מרק'},{en:'salad',he:'סלט'},{en:'tea',he:'תה'},{en:'coffee',he:'קפה'},{en:'sugar',he:'סוכר'},{en:'salt',he:'מלח'},{en:'fruit',he:'פרי'},{en:'vegetable',he:'ירק'},{en:'water',he:'מים'},{en:'milk',he:'חלב'} ] },
+  { topic: 'בגדים', items: [
+    {en:'shirt',he:'חולצה'},{en:'dress',he:'שמלה'},{en:'shoes',he:'נעליים'},{en:'jacket',he:'מעיל'},{en:'pants',he:'מכנסיים'},{en:'hat',he:'כובע'},{en:'socks',he:'גרביים'},{en:'scarf',he:'צעיף'},{en:'skirt',he:'חצאית'},{en:'belt',he:'חגורה'},{en:'glasses',he:'משקפיים'},{en:'bag',he:'תיק'} ] },
+  { topic: 'זמן ומזג אוויר', items: [
+    {en:'morning',he:'בוקר'},{en:'afternoon',he:'אחר הצהריים'},{en:'evening',he:'ערב'},{en:'night',he:'לילה'},{en:'today',he:'היום'},{en:'tomorrow',he:'מחר'},{en:'yesterday',he:'אתמול'},{en:'week',he:'שבוע'},{en:'month',he:'חודש'},{en:'year',he:'שנה'},{en:'sun',he:'שמש'},{en:'rain',he:'גשם'},{en:'wind',he:'רוח'},{en:'cold',he:'קר'},{en:'hot',he:'חם'} ] },
+  { topic: 'גוף ובריאות', items: [
+    {en:'head',he:'ראש'},{en:'back',he:'גב'},{en:'hand',he:'יד'},{en:'foot',he:'רגל'},{en:'eye',he:'עין'},{en:'stomach',he:'בטן'},{en:'doctor',he:'רופא'},{en:'medicine',he:'תרופה'},{en:'pain',he:'כאב'},{en:'sick',he:'חולה'},{en:'healthy',he:'בריאה'},{en:'blood',he:'דם'},{en:'heart',he:'לב'},{en:'tooth',he:'שן'} ] },
+  { topic: 'עבודה וכסף', items: [
+    {en:'money',he:'כסף'},{en:'price',he:'מחיר'},{en:'bank',he:'בנק'},{en:'work',he:'עבודה'},{en:'office',he:'משרד'},{en:'boss',he:'מנהל'},{en:'salary',he:'משכורת'},{en:'shop',he:'חנות'},{en:'market',he:'שוק'},{en:'cash',he:'מזומן'},{en:'receipt',he:'קבלה'},{en:'card',he:'כרטיס'},{en:'discount',he:'הנחה'} ] },
+  { topic: 'תחבורה ומקומות', items: [
+    {en:'bus',he:'אוטובוס'},{en:'train',he:'רכבת'},{en:'taxi',he:'מונית'},{en:'street',he:'רחוב'},{en:'city',he:'עיר'},{en:'station',he:'תחנה'},{en:'airport',he:'שדה תעופה'},{en:'hotel',he:'מלון'},{en:'beach',he:'חוף'},{en:'map',he:'מפה'},{en:'ticket',he:'כרטיס נסיעה'},{en:'road',he:'דרך'},{en:'park',he:'פארק'},{en:'bridge',he:'גשר'} ] },
+  { topic: 'פעלים בסיסיים', items: [
+    {en:'to go',he:'ללכת'},{en:'to come',he:'לבוא'},{en:'to eat',he:'לאכול'},{en:'to drink',he:'לשתות'},{en:'to sleep',he:'לישון'},{en:'to speak',he:'לדבר'},{en:'to listen',he:'להקשיב'},{en:'to read',he:'לקרוא'},{en:'to write',he:'לכתוב'},{en:'to buy',he:'לקנות'},{en:'to help',he:'לעזור'},{en:'to understand',he:'להבין'},{en:'to want',he:'לרצות'},{en:'to know',he:'לדעת'},{en:'to think',he:'לחשוב'},{en:'to like',he:'לאהוב'} ] },
+  { topic: 'תארים', items: [
+    {en:'big',he:'גדול'},{en:'small',he:'קטן'},{en:'good',he:'טוב'},{en:'bad',he:'רע'},{en:'new',he:'חדש'},{en:'old',he:'ישן'},{en:'happy',he:'שמחה'},{en:'sad',he:'עצובה'},{en:'expensive',he:'יקר'},{en:'cheap',he:'זול'},{en:'easy',he:'קל'},{en:'difficult',he:'קשה'},{en:'beautiful',he:'יפה'},{en:'tired',he:'עייפה'} ] },
+  { topic: 'מילות קישור ותדירות', items: [
+    {en:'and',he:'ו'},{en:'but',he:'אבל'},{en:'or',he:'או'},{en:'because',he:'כי'},{en:'always',he:'תמיד'},{en:'never',he:'אף פעם'},{en:'sometimes',he:'לפעמים'},{en:'here',he:'פה'},{en:'there',he:'שם'},{en:'now',he:'עכשיו'},{en:'very',he:'מאוד'},{en:'maybe',he:'אולי'},{en:'with',he:'עם'},{en:'without',he:'בלי'} ] }
+];
+
+// ===== מצב =====
+const KEY = 'eng_coach_v1';
+const LESSONS = STAGES.flatMap((s, si) =>
+  s.lessons.map((l, li) => ({ ...l, id: `${si}-${li}`, stage: si, stageTitle: s.title })));
+
+let P = loadP();
+let view = { name: 'home' };
+let rec = null;          // הקלטה פתוחה כרגע
+const recUrls = {};      // הקלטות שכבר נעשו (לפי מפתח ביטוי)
+
+function loadP() {
+  const base = { passed: {}, missed: [], streak: 0, lastDay: '', learned: {} };
+  try { return { ...base, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; }
+  catch (e) { return base; }
+}
+function saveP() {
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {}
+}
+const PREVIEW = !/lock/.test(location.search); // ברירת מחדל: כל השיעורים פתוחים. לנעילה הדרגתית: לפתוח את הקובץ עם ?lock בסוף הכתובת
+function unlocked(i) { return PREVIEW || i === 0 || !!P.passed[LESSONS[i - 1].id]; }
+
+// ===== עזרים: דיבור, הקלטה, הודעות =====
+let toastT;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000);
+}
+function shuffle(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function speak(text, rate = 0.9) {
+  if (!('speechSynthesis' in window)) { toast('הדפדפן הזה לא יודע להשמיע דיבור'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = rate;
+  const v = speechSynthesis.getVoices().find(v => /^en[-_]US/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen() {
+  return new Promise((resolve, reject) => {
+    const r = new SR();
+    r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 3;
+    r.onresult = e => resolve([...e.results[0]].map(a => a.transcript));
+    r.onerror = e => reject(e.error);
+    r.onnomatch = () => reject('nomatch');
+    r.start();
+  });
+}
+
+async function toggleRec(key, btn) {
+  if (rec) {
+    if (rec.key === key) rec.mr.stop(); else toast('קודם עצרי את ההקלטה הפתוחה');
+    return;
+  }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('ההקלטה לא נתמכת בדפדפן הזה'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { toast('צריך לאשר גישה למיקרופון'); return; }
+  const mr = new MediaRecorder(stream), parts = [];
+  mr.ondataavailable = e => parts.push(e.data);
+  mr.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    const url = URL.createObjectURL(new Blob(parts, { type: mr.mimeType || 'audio/webm' }));
+    recUrls[key] = url;
+    const a = document.getElementById('a-' + key), b = document.getElementById('r-' + key);
+    if (a) { a.src = url; a.classList.remove('hidden'); }
+    if (b) b.textContent = '⏺ הקלטה חדשה';
+    rec = null;
+  };
+  rec = { key, mr };
+  mr.start();
+  if (btn) btn.textContent = '⏹ עצירה';
+}
+
+// ===== השוואת הגייה (קירוב, לפי מילים) =====
+function norm(s) { return s.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); }
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+function score(target, alts) {
+  const t = norm(target);
+  let best = null;
+  for (const alt of alts) {
+    const s = norm(alt);
+    const res = t.map(w => ({ w, ok: s.some(x => x === w || (w.length > 3 && lev(x, w) <= 1)) }));
+    const sc = Math.round(100 * res.filter(r => r.ok).length / t.length);
+    if (!best || sc > best.sc) best = { sc, res };
+  }
+  return best;
+}
+function fbHTML(b) {
+  const msg = b.sc >= 80 ? 'מצוין! 👏 ממש נשמע טוב'
+    : b.sc >= 50 ? 'כמעט! נסי לאט יותר, ברור ולאט'
+    : 'נסי שוב: קודם האזיני 🔊 ואז חזרי אחריו';
+  return `<div class="score" style="font-size:30px">${b.sc}%</div>
+    <div class="words">${b.res.map(r => `<span class="${r.ok ? 'ok' : 'bad'}">${r.w}</span>`).join('')}</div>
+    <div class="hint">${msg}</div>`;
+}
+async function tryTalk(i, k) {
+  const p = LESSONS[i].phrases[k], key = LESSONS[i].id + '-' + k;
+  const fb = document.getElementById('f-' + key);
+  if (!fb) return;
+  if (!SR) { fb.innerHTML = '<div class="hint">הדפדפן הזה לא תומך בזיהוי דיבור. נסי Chrome.</div>'; return; }
+  fb.innerHTML = '<div class="hint">🎤 מקשיבה... דברי עכשיו</div>';
+  try {
+    const alts = await listen();
+    fb.innerHTML = fbHTML(score(p.en, alts));
+  } catch (err) {
+    const msg = err === 'not-allowed' ? 'צריך לאשר גישה למיקרופון.'
+      : err === 'no-speech' ? 'לא שמעתי כלום. נסי שוב ודברי קצת יותר חזק.'
+      : 'לא הצלחתי לזהות. נסי שוב.';
+    fb.innerHTML = `<div class="hint">${msg}</div>`;
+  }
+}
+
+// ===== מסכים =====
+function markToday() {
+  const t = new Date().toLocaleDateString('en-CA');
+  if (P.lastDay === t) return;
+  const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+  P.streak = P.lastDay === y ? P.streak + 1 : 1;
+  P.lastDay = t; saveP();
+}
+function dailyCard() {
+  return `<div class="card" style="text-align:center">
+    <div>🔥 רצף: <b>${P.streak}</b> ימים ברצף</div>
+    <button class="big" data-act="daily">🌅 התרגול של היום</button>
+    <button class="secondary" data-act="vocab">📚 אוצר מילים</button>
+    <div class="hint">8 ביטויים: חזרה על מה שקשה לך, ומשהו חדש.</div></div>`;
+}
+function startDaily() {
+  const all = LESSONS.flatMap((L, i) => (unlocked(i) ? L.phrases : []));
+  const missed = all.filter(p => P.missed.includes(p.en));
+  const rest = shuffle(all.filter(p => !P.missed.includes(p.en)));
+  const picks = [...shuffle(missed).slice(0, 3), ...rest].slice(0, 8);
+  const pool = LESSONS.flatMap(L => L.phrases);
+  const items = picks.map((p, n) => {
+    const type = n % 2 ? 'en2he' : 'he2en';
+    const opts = shuffle([p, ...shuffle(pool.filter(x => x !== p)).slice(0, 3)]);
+    return { type, p, opts, correct: opts.indexOf(p) };
+  });
+  view = { name: 'quiz', daily: true, items, n: 0, right: 0, answered: null };
+  render();
+}
+
+function allPhrases() { return WORDS.flatMap(g => g.items.map(w => ({ ...w, topic: g.topic }))); }
+function vocabList() {
+  const q = (view.q || '').trim().toLowerCase();
+  const items = allPhrases().map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => !view.onlyMissed || !P.learned[p.en])
+    .filter(({ p }) => !q || p.en.toLowerCase().includes(q) || p.he.includes(q));
+  if (!items.length) return '<div class="hint">לא נמצאו מילים.</div>';
+  return items.map(({ p, idx }) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div><div class="hint">${p.topic}</div><div class="en" style="font-size:20px">${p.en}</div><div class="he">${p.he}</div></div>
+      <div class="row"><button data-act="vspeak" data-i="${idx}">🔊</button><button class="${P.learned[p.en] ? '' : 'secondary'}" data-act="vlearn" data-en="${p.en}">${P.learned[p.en] ? '✓ למדתי' : 'למדתי?'}</button></div></div>`).join('');
+}
+function renderVocab() {
+  return `<div class="row"><button class="secondary" data-act="home">⬅ לתפריט</button>
+    <button class="secondary" data-act="vtoggle">${view.onlyMissed ? 'הצג את כל המילים' : '🔎 רק מה שעוד לא למדתי'}</button></div>
+    <h2>📚 אוצר מילים</h2>
+    <div class="hint">למדת ${Object.values(P.learned).filter(Boolean).length} מתוך ${allPhrases().length} מילים</div>
+    <input id="vq" type="search" placeholder="חיפוש באנגלית או בעברית" value="${view.q || ''}" style="width:100%;font-size:20px;padding:10px;border-radius:12px;border:2px solid #d1d5db">
+    <div id="vlist">${vocabList()}</div>`;
+}
+
+function renderHome() {
+  const done = Object.keys(P.passed).length;
+  let h = dailyCard() + `<div class="card"><div class="hint">ההתקדמות שלך</div>
+    <div class="progress"><div style="width:${(100 * done / LESSONS.length).toFixed(0)}%"></div></div>
+    <div class="hint">${done} מתוך ${LESSONS.length} שיעורים</div></div>`;
+  let lastStage = -1;
+  LESSONS.forEach((L, i) => {
+    if (L.stage !== lastStage) { lastStage = L.stage; h += `<h2>${L.stageTitle}</h2>`; }
+    const ok = !!P.passed[L.id], un = unlocked(i);
+    let action;
+    if (!un) action = '<span>🔒</span>';
+    else if (ok) action = `<span class="badge">✅ עברת</span><button class="secondary" data-act="lesson" data-i="${i}">חזרה</button>`;
+    else action = `<button data-act="lesson" data-i="${i}">התחלה</button>`;
+    h += `<div class="card stage ${un ? '' : 'locked'}">
+      <div><b>${L.title}</b><div class="hint">${L.phrases.length} ביטויים · מבחן קצר</div></div>
+      <div>${action}</div></div>`;
+  });
+  return h;
+}
+
+function renderLesson(i) {
+  const L = LESSONS[i];
+  let h = `<div class="row"><button class="secondary" data-act="home">⬅ לתפריט</button></div>
+    <h2>${L.stageTitle.split(' — ')[1] || ''}: ${L.title}</h2>
+    <div class="hint">לחצי 🔊 כדי לשמוע, ואז 🎤 כדי לדבר. אפשר גם להקליט את עצמך ולהשוות.</div>`;
+  L.phrases.forEach((p, k) => {
+    const key = L.id + '-' + k, url = recUrls[key];
+    h += `<div class="card">
+      <div class="en">${p.en}</div>
+      <div class="he">${p.he}${p.tr ? ` · <b>(${p.tr})</b>` : ''}</div>
+      <div class="row">
+        <button data-act="speak" data-i="${i}" data-k="${k}">🔊 שמעי</button>
+        <button class="secondary" data-act="slow" data-i="${i}" data-k="${k}">🐢 לאט</button>
+        <button data-act="talk" data-i="${i}" data-k="${k}">🎤 דברי</button>
+        <button class="secondary" id="r-${key}" data-act="rec" data-key="${key}">⏺ הקלטה</button>
+      </div>
+      <audio id="a-${key}" controls class="${url ? '' : 'hidden'}" ${url ? `src="${url}"` : ''}></audio>
+      <div id="f-${key}"></div>
+    </div>`;
+  });
+  h += `<button class="big" data-act="quiz" data-i="${i}">📝 מבחן קצר</button>`;
+  return h;
+}
+
+function startQuiz(i) {
+  const L = LESSONS[i];
+  const pool = LESSONS.filter(x => x.stage === L.stage).flatMap(x => x.phrases);
+  const items = shuffle([...L.phrases]).slice(0, 8).map((p, n) => {
+    const type = n % 2 ? 'en2he' : 'he2en';
+    const opts = shuffle([p, ...shuffle(pool.filter(x => x !== p)).slice(0, 3)]);
+    return { type, p, opts, correct: opts.indexOf(p) };
+  });
+  view = { name: 'quiz', i, items, n: 0, right: 0, answered: null };
+  render();
+}
+
+function answer(k) {
+  const v = view;
+  if (v.answered !== null) return;
+  v.answered = k;
+  const en = v.items[v.n].p.en;
+  if (k === v.items[v.n].correct) { v.right++; P.missed = P.missed.filter(x => x !== en); }
+  else if (!P.missed.includes(en)) P.missed.push(en);
+  saveP();
+  render();
+}
+
+function renderQuiz() {
+  const v = view, it = v.items[v.n], last = v.n === v.items.length - 1;
+  const prompt = it.type === 'he2en'
+    ? `<div class="he" style="font-size:24px">${it.p.he}</div><div class="hint">איך אומרים את זה באנגלית?</div>`
+    : `<button class="secondary" data-act="listenQ">🔊 האזיני</button><div class="hint">מה זה אומר בעברית?</div>`;
+  const opts = it.opts.map((o, k) => {
+    let cls = '';
+    if (v.answered !== null) {
+      if (k === it.correct) cls = 'right';
+      else if (k === v.answered) cls = 'wrong';
+    }
+    const txt = it.type === 'he2en' ? o.en : o.he;
+    const dir = it.type === 'he2en' ? 'ltr' : 'rtl';
+    return `<button class="opt ${cls}" style="direction:${dir}" data-act="pick" data-o="${k}" ${v.answered !== null ? 'disabled' : ''}>${txt}</button>`;
+  }).join('');
+  const nextBtn = v.answered !== null
+    ? `<button class="big" data-act="next">${last ? 'לסיום המבחן' : 'לשאלה הבאה ➡'}</button>` : '';
+  return `<div class="row"><button class="secondary" data-act="${v.daily ? 'home' : 'lesson'}" data-i="${v.i}">⬅ ${v.daily ? 'לתפריט' : 'לשיעור'}</button>
+      <span class="hint">שאלה ${v.n + 1} מתוך ${v.items.length}</span></div>
+    <div class="card">${prompt}${opts}${nextBtn}</div>`;
+}
+
+function renderResult() {
+  const v = view;
+  if (v.daily) {
+    markToday();
+    return `<div class="card" style="text-align:center"><div class="score">${v.pct}%</div>
+      <h2>סיימת את התרגול של היום 🎉</h2>
+      <div class="hint">🔥 רצף: ${P.streak} ימים. כל יום מחזק את הזיכרון.</div>
+      <div class="row" style="justify-content:center"><button data-act="home">לתפריט</button></div></div>`;
+  }
+  const L = LESSONS[v.i], pass = v.pct >= 70;
+  if (pass && !P.passed[L.id]) { P.passed[L.id] = true; saveP(); }
+  if (pass) markToday();
+  const nxt = LESSONS[v.i + 1];
+  return `<div class="card" style="text-align:center">
+    <div class="score">${v.pct}%</div>
+    <h2>${pass ? 'כל הכבוד! עברת את השיעור 🎉' : 'כמעט! עוד תרגול ונצליח 💪'}</h2>
+    <div class="hint">${pass
+      ? (nxt ? 'השיעור הבא נפתח.' : 'סיימת את כל השיעורים! 🏆')
+      : 'צריך לפחות 70% כדי לעבור. חזרי על השיעור ונסי שוב.'}</div>
+    <div class="row" style="justify-content:center">
+      ${pass && nxt
+        ? `<button data-act="lesson" data-i="${v.i + 1}">לשיעור הבא ➡</button>`
+        : `<button data-act="quiz" data-i="${v.i}">נסי שוב</button>`}
+      <button class="secondary" data-act="lesson" data-i="${v.i}">חזרה לשיעור</button>
+      <button class="secondary" data-act="home">לתפריט</button>
+    </div></div>`;
+}
+
+function render() {
+  if (rec && !(view.name === 'lesson')) rec.mr.stop();
+  const v = view;
+  if (v.name === 'quiz' && v.n >= v.items.length) {
+    v.name = 'result';
+    v.pct = Math.round(100 * v.right / v.items.length);
+  }
+  let h = '';
+  if (v.name === 'home') h = renderHome();
+  else if (v.name === 'lesson') h = renderLesson(v.i);
+  else if (v.name === 'quiz') h = renderQuiz();
+  else if (v.name === 'result') h = renderResult();
+  else if (v.name === 'vocab') h = renderVocab();
+  document.getElementById('app').innerHTML = h;
+  window.scrollTo(0, 0);
+}
+
+// ===== אירועים =====
+document.getElementById('app').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const { act, i, k, o, key } = el.dataset;
+  const ii = +i, kk = +k;
+  switch (act) {
+    case 'home':    view = { name: 'home' }; render(); break;
+    case 'lesson':  view = { name: 'lesson', i: ii }; render(); break;
+    case 'daily':   startDaily(); break;
+    case 'vocab':   view = { name: 'vocab', q: '', onlyMissed: false }; render(); break;
+    case 'vtoggle': view.onlyMissed = !view.onlyMissed; render(); break;
+    case 'vspeak':  speak(allPhrases()[ii].en); break;
+    case 'vlearn':  P.learned[el.dataset.en] = !P.learned[el.dataset.en]; saveP(); render(); break;
+    case 'quiz':    startQuiz(ii); break;
+    case 'speak':   speak(LESSONS[ii].phrases[kk].en); break;
+    case 'slow':    speak(LESSONS[ii].phrases[kk].en, 0.55); break;
+    case 'talk':    tryTalk(ii, kk); break;
+    case 'rec':     toggleRec(key, el); break;
+    case 'listenQ': speak(view.items[view.n].p.en); break;
+    case 'pick':    answer(+o); break;
+    case 'next':    view.n++; view.answered = null; render(); break;
+  }
+});
+
+document.getElementById('app').addEventListener('input', e => {
+  if (e.target.id !== 'vq') return;
+  view.q = e.target.value;
+  document.getElementById('vlist').innerHTML = vocabList();
+});
+
+render();
+</script>
+</body>
+</html>
